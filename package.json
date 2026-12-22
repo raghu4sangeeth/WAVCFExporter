@@ -1,0 +1,32 @@
+{
+  "name": "wavcfexporter",
+  "version": "1.3.1",
+  "description": "Combine VCF address books, review duplicate contacts, and export WhatsApp profile photos.",
+  "main": "src/main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/*.test.js",
+    "dist": "electron-builder --win portable"
+  },
+  "dependencies": {
+    "libphonenumber-js": "^1.13.18",
+    "qrcode": "^1.5.4",
+    "whatsapp-web.js": "^1.34.6"
+  },
+  "devDependencies": {
+    "electron": "^39.0.0",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "local.wavcfexporter.app",
+    "productName": "WAVCFExporter",
+    "files": [
+      "src/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": "portable"
+    }
+  }
+}

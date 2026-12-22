@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WAVCFExporter</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <header>
+      <div class="eyebrow">LOCAL CONTACT WORKSPACE</div>
+      <h1>Your contacts, together</h1>
+      <p>Export WhatsApp photos and organize VCF address books for iCloud, Google, and Windows. Your accounts are never modified automatically.</p>
+    </header>
+    <div id="app-tabs" role="tablist" aria-label="Application sections">
+      <button id="tab-export" type="button" role="tab" aria-selected="true" aria-controls="panel-export" tabindex="0">WhatsApp Export</button>
+      <button id="tab-merge" type="button" role="tab" aria-selected="false" aria-controls="panel-merge" tabindex="-1">Merge VCF Files</button>
+      <button id="tab-settings" type="button" role="tab" aria-selected="false" aria-controls="panel-settings" tabindex="-1">Settings</button>
+    </div>
+    <div id="panel-export" role="tabpanel" aria-labelledby="tab-export" tabindex="0">
+      <section>
+        <h2><span>1</span> Link WhatsApp</h2>
+        <p>On your phone, open WhatsApp &rarr; Settings &rarr; Linked devices &rarr; Link a device. Scan the code shown here.</p>
+        <button id="connect">Connect WhatsApp</button>
+        <div id="qr-container" hidden><img id="qr" alt="WhatsApp linking QR code"></div>
+        <p id="status" role="status" aria-live="polite">Not connected.</p>
+      </section>
+      <section>
+        <h2><span>2</span> Export contacts</h2>
+        <p>Only saved WhatsApp contacts with a resolvable phone number are exported. Photos depend on availability and privacy settings.</p>
+        <button id="export" disabled>Save VCF file</button>
+        <p id="progress" role="status" aria-live="polite"></p>
+        <p id="result" role="status" aria-live="polite"></p>
+      </section>
+    </div>
+    <div id="panel-merge" role="tabpanel" aria-labelledby="tab-merge" tabindex="0" hidden>
+      <section class="merge-workspace">
+        <div class="workspace-heading">
+          <h2>Merge contacts</h2>
+          <div>
+            <label for="merge-mode">Workflow</label>
+            <select id="merge-mode">
+              <option value="combine">Combine VCF files &amp; review duplicates</option>
+              <option value="photos">Add WhatsApp photos to an iCloud VCF</option>
+            </select>
+          </div>
+          <button id="merge-load">Select up to 5 VCF files</button>
+        </div>
+        <p id="merge-help">Choose up to five VCF files. Unique contacts are retained; potential duplicates stay separate unless you approve merging them. No WhatsApp connection is needed.</p>
+        <div class="merge-context">
+        <details class="merge-rules">
+          <summary>How merging protects your contacts</summary>
+          <p>Duplicate candidates share a normalized phone number, an email address (case-insensitive), or an exact contact UID. Names alone are never matched. Shared family numbers or emails can group different people: inspect the records before approving a merge.</p>
+          <p>For an approved duplicate group, choose a primary record. Its name, photo, UID, and other single-value fields win conflicts; missing non-name fields are filled from other records. Distinct repeatable fields are combined, including labeled numbers, emails, addresses, and notes. Other records in that group are then removed from the output, not your source files.</p>
+          <p>Records with different vCard versions can be combined in one file but are kept separate within duplicate groups. Re-export them in the same version to merge their fields safely. Records with linked PID/ALTID field metadata also remain separate to preserve those relationships. Use Settings to set the country for local numbers before loading.</p>
+          <p>The WhatsApp photo workflow preserves existing iCloud non-photo fields. Missing photos and multi-number/photo matches are handled automatically. Only ordinary photo conflicts and proposed additions need review.</p>
+        </details>
+        <details id="merge-sources" hidden>
+          <summary>Loaded files</summary>
+          <p id="merge-files" class="muted"></p>
+        </details>
+        </div>
+        <p id="merge-status" role="status" aria-live="polite"></p>
+        <p id="merge-name-warning" class="name-notice" role="status" aria-live="polite" hidden></p>
+        <div id="merge-tools" hidden>
+          <div class="review-toolbar">
+            <div class="search-control">
+              <label for="merge-search">Search contacts, numbers, emails, or files</label>
+              <input id="merge-search" type="search" placeholder="Search this review..." autocomplete="off">
+            </div>
+            <div>
+              <label for="merge-filter">Show</label>
+              <select id="merge-filter"></select>
+            </div>
+            <div>
+              <label for="merge-bulk">Bulk action (all filtered pages)</label>
+              <div class="bulk-toolbar">
+                <select id="merge-bulk"></select>
+                <button id="merge-apply" type="button" class="secondary">Apply to filtered results</button>
+              </div>
+            </div>
+          </div>
+          <p id="merge-count" role="status" aria-live="polite"></p>
+        </div>
+        <div id="merge-review" role="region" aria-label="Contact review table" tabindex="0"></div>
+        <div class="review-footer">
+        <button id="merge-save" hidden disabled>Save merged VCF</button>
+        <div id="merge-pagination" class="pagination" hidden>
+          <button id="merge-prev" type="button" class="secondary">Previous</button>
+          <span id="merge-page"></span>
+          <button id="merge-next" type="button" class="secondary">Next</button>
+        </div>
+        </div>
+      </section>
+    </div>
+    <div id="panel-settings" role="tabpanel" aria-labelledby="tab-settings" tabindex="0" hidden>
+      <section>
+        <h2>Matching and review preferences</h2>
+        <label for="country">Country for local phone numbers (optional two-letter code, e.g. US or IN)</label>
+        <input id="country" type="text" maxlength="2" placeholder="International only" autocomplete="off" aria-describedby="country-help">
+        <p id="country-help">Leave blank to match international numbers only. This setting applies the next time you load VCF files and is kept while the app is open.</p>
+        <label for="review-page-size">Rows per review page</label>
+        <select id="review-page-size">
+          <option value="10">10</option>
+          <option value="25" selected>25</option>
+          <option value="50">50</option>
+          <option value="100">100</option>
+        </select>
+        <p>Search and bulk actions include all matching pages. Review choices survive paging, filtering, workflow changes, and tab switches. Preferences are kept while the app is open.</p>
+      </section>
+      <section>
+        <h2>Platform exchange</h2>
+        <p class="mode-badge">Offline VCF files only &mdash; no account sign-in or live sync</p>
+        <div class="platform-grid">
+          <article>
+            <h3>Apple / iCloud / iOS</h3>
+            <p>Export a vCard from iCloud Contacts on the web. Review files here, then import the output into iCloud Contacts or open it in a VCF-capable iOS contacts workflow.</p>
+          </article>
+          <article>
+            <h3>Google Contacts</h3>
+            <p>In Google Contacts on the web, export in vCard format, not CSV. Combine and review here, then use Google's Import command to select the output VCF files.</p>
+          </article>
+          <article>
+            <h3>Windows</h3>
+            <p>Manage VCF files locally in this app and open the results in a VCF-capable contacts app. Outlook import and export support varies by version; CSV and PST files are not supported here.</p>
+          </article>
+        </div>
+        <p>Back up each address book and test a small import first. Import every numbered output part. Importing may create duplicates; this is a Windows app exchanging files, not a native iOS app or two-way account synchronization.</p>
+      </section>
+      <section>
+        <h2>Current export and merge rules</h2>
+        <p>These safeguards are applied automatically.</p>
+        <dl class="settings-summary">
+          <dt>Output file size</dt>
+          <dd>At most 5 MB per file. Contacts and their photos are never split apart.</dd>
+          <dt>Combine VCF files</dt>
+          <dd>One to five vCard 3.0/4.0 files per load, at most 64 MiB total. Originals are never overwritten. Only approved duplicate groups are merged; other contacts are retained.</dd>
+          <dt>Duplicate matching</dt>
+          <dd>Phone number, email, or exact UID, including connected groups. Same names alone do not count as duplicates. Groups with different vCard versions or linked PID/ALTID field metadata remain separate.</dd>
+          <dt>Missing contact names</dt>
+          <dd>Fill missing or blank FN fields from name parts, organization, email, or telephone; otherwise use an explicit Unnamed contact label. The review reports repairs. Missing names alone never discard records, and source files stay unchanged.</dd>
+          <dt>Missing iCloud photos</dt>
+          <dd>Fill automatically from an available WhatsApp photo.</dd>
+          <dt>Multiple numbers or photos</dt>
+          <dd>Keep the first existing iCloud photo, or use the first usable WhatsApp photo.</dd>
+          <dt>Other photo conflicts and new contacts</dt>
+          <dd>Ask for your approval. Only contacts needing input appear in the review.</dd>
+        </dl>
+      </section>
+    </div>
+    <aside><strong>Before importing:</strong> Back up the destination address book. Importing can create duplicates and is not guaranteed to update existing records or photos. VCF files and your local WhatsApp session contain sensitive information.</aside>
+  </main>
+  <dialog id="photo-dialog" aria-labelledby="photo-dialog-title">
+    <h2 id="photo-dialog-title">Contact photo</h2>
+    <img id="photo-detail" alt="Contact photo preview">
+    <form method="dialog"><button class="secondary">Close</button></form>
+  </dialog>
+  <script src="tabs.js"></script>
+  <script src="renderer.js"></script>
+  <script src="merge-renderer.js"></script>
+</body>
+</html>
